@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网上实验室 · 网站搭建教程（新手版）</title>
+<style>
+  :root{--ink:#1f2933;--muted:#616e7c;--line:#e4e7eb;--bg:#f7f8fa;--card:#fff;--blue:#2563eb;--blue-soft:#eff6ff;--green:#16a34a;--green-soft:#f0fdf4;--amber:#d97706;--amber-soft:#fffbeb;--red:#dc2626;--red-soft:#fef2f2;--purple:#7c3aed;--purple-soft:#f5f3ff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;padding:0 16px;font-size:15px;}
+  .wrap{max-width:840px;margin:0 auto;padding:36px 0 80px;}
+  header{background:linear-gradient(135deg,#2563eb,#0891b2);color:#fff;border-radius:14px;padding:32px 30px;margin-bottom:28px;}
+  header h1{font-size:27px;margin-bottom:10px;} header p{opacity:.94;font-size:15px;}
+  .tags{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;}
+  .tags span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:3px 12px;font-size:12.5px;}
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:22px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .stage h2{font-size:19px;margin-bottom:4px;}
+  .num{display:inline-block;background:var(--blue);color:#fff;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;font-size:14px;margin-right:8px;}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:14px;}
+  h3{font-size:16px;margin:20px 0 6px;}
+  p,li{font-size:14.5px;} ul,ol{padding-left:22px;margin:8px 0;} li{margin:5px 0;}
+  code{font-family:Consolas,monospace;font-size:13px;background:#eef1f4;border-radius:4px;padding:2px 6px;color:#b91c1c;}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:9px;padding:14px 16px;overflow-x:auto;margin:10px 0;font-size:12.5px;line-height:1.6;}
+  pre code{background:none;color:inherit;padding:0;} pre .c{color:#7dd3fc;}
+  .ok{background:var(--green-soft);border:1px solid #bbf7d0;border-radius:8px;padding:9px 13px;margin:9px 0;font-size:13.5px;}
+  .ok b{color:#15803d;}
+  .err{background:var(--amber-soft);border:1px solid #fde68a;border-radius:8px;padding:9px 13px;margin:9px 0;font-size:13.5px;}
+  .err b{color:#b45309;}
+  .warn{background:var(--red-soft);border:1px solid #fecaca;border-radius:8px;padding:9px 13px;margin:9px 0;font-size:13.5px;}
+  .warn b{color:#b91c1c;}
+  .info{background:var(--purple-soft);border:1px solid #ddd6fe;border-radius:8px;padding:9px 13px;margin:9px 0;font-size:13.5px;}
+  .info b{color:var(--purple);}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px;}
+  th{background:#f1f5f9;text-align:left;} th,td{border:1px solid var(--line);padding:7px 10px;}
+  a{color:var(--blue);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:40px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>网上实验室 · 网站搭建教程</h1>
+  <p>基于队友的 index.html 和你已经搭好的沙箱，做成一个真正的网站。所有算力都在你的阿里云服务器上，访客的浏览器只负责显示。</p>
+  <div class="tags">
+    <span>✅ 沙箱镜像已就绪</span>
+    <span>✅ 队友前端已就位</span>
+    <span>🔨 需补：后端 + 数据库 + 登录</span>
+    <span>⏱ 一期约 1 天</span>
+  </div>
+</header>
+
+<div class="stage">
+  <h2>先看清现状：为什么不能直接用</h2>
+  <p class="sub">队友的 index.html 我已经读过了，它是个"前后端联通"的测试页，离能用的网站还差几步。</p>
+  <table>
+    <tr><th>队友页面已有的</th><th>还缺的（你要做的）</th></tr>
+    <tr><td>Monaco 代码编辑器（C++ 高亮）</td><td>把"运行"结果真正显示出来（现在只在控制台打印）</td></tr>
+    <tr><td>"运行"按钮，发请求到 <code>/api/run</code></td><td>后端要有这个接口（现在没有）</td></tr>
+    <tr><td>错误标红功能</td><td>接真实编译错误，不用假数据</td></tr>
+    <tr><td>—</td><td>登录、实验列表、提交历史（完整实验室）</td></tr>
+  </table>
+  <div class="warn"><b>三个必须填平的对接坑（重要）：</b>
+    <ol style="margin-top:6px;">
+      <li>队友发的是 <b>C++</b>（<code>main.cpp</code>），你的镜像现在只有 <b>gcc</b>（编译 C）——要补 g++</li>
+      <li>队友发的数据格式是 <code>{files:[{name,content}], stdin}</code>，和你的 sandbox.py 的 <code>{code}</code> 不一样——后端要按他的格式接</li>
+      <li>队友写死了 <code>http://localhost:8000</code>——部署后访客的 localhost 是他自己的电脑，必须改成服务器地址</li>
+    </ol>
+  </div>
+  <div class="info"><b>建议分两期做：</b>一期先用队友的页面打通"写代码→运行→看结果"（1 天，能看到成效）；二期再加登录、实验列表、判题。先跑通再扩展，别一口气做完整。</div>
+</div>
+
+<div class="stage">
+  <h2><span class="num">1</span>一期：让网页能运行代码</h2>
+  <p class="sub">目标：浏览器打开网页 → 写代码 → 点运行 → 看到输出。全部在你的服务器上完成。</p>
+
+  <h3>1.1 给沙箱镜像补上 g++（支持 C++）</h3>
+  <p>你现在有 <code>sandbox-gcc:1.0</code>，但它只装了 gcc。重新做一个带 g++ 的：</p>
+<pre><code>cd /root/sandbox
+
+cat &gt; Dockerfile &lt;&lt;'EOF'
+FROM alpine:3.19
+RUN apk add --no-cache build-base coreutils
+RUN adduser -D -u 1000 sandbox
+USER sandbox
+WORKDIR /work
+CMD ["sh"]
+EOF
+
+docker build -t sandbox-gcc:1.0 .</code></pre>
+  <div class="ok"><b>说明：</b><code>build-base</code> 这个包其实<b>已经包含 g++ 和 gcc</b>。如果你是照着新手版教程做的，镜像可能已经支持 C++ 了。验证一下：</div>
+<pre><code>docker run --rm sandbox-gcc:1.0 g++ --version</code></pre>
+  <p>能显示版本号就不用重建，直接跳过这步。</p>
+
+  <h3>1.2 写后端接口（按队友的数据格式）</h3>
+  <p>在服务器上安装 Python 依赖：</p>
+<pre><code>pip3 install fastapi "uvicorn[standard]"</code></pre>
+  <div class="err"><b>如果提示 pip3 不存在：</b>先执行 <code>yum install -y python3-pip</code>（CentOS）或 <code>apt install -y python3-pip</code>（Ubuntu）。</div>
+
+  <p>创建后端文件 <code>server.py</code>（整块复制粘贴）：</p>
+<pre><code>mkdir -p /root/lab-backend &amp;&amp; cd /root/lab-backend
+
+cat &gt; server.py &lt;&lt;'PYEOF'
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+import subprocess, tempfile, os
+
+app = FastAPI()
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+class RunRequest(BaseModel):
+    files: list
+    stdin: str = ""
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/api/run")
+def run(req: RunRequest):
+    d = tempfile.mkdtemp(prefix="lab_")
+    for f in req.files:
+        with open(os.path.join(d, f["name"]), "w") as fp:
+            fp.write(f["content"])
+
+    name = req.files[0]["name"]
+    if name.endswith(".cpp"):
+        compiler, src = "g++", "main.cpp"
+    else:
+        compiler, src = "gcc", "main.c"
+
+    cmd = [
+        "docker", "run", "--rm",
+        "--network=none", "--memory=128m", "--cpus=0.5", "--pids-limit=50",
+        "-v", f"{d}:/work", "-w", "/work",
+        "sandbox-gcc:1.0",
+        "sh", "-c", f"{compiler} {src} -o prog &amp;&amp; ./prog",
+    ]
+    try:
+        r = subprocess.run(cmd, input=req.stdin, capture_output=True, text=True, timeout=6)
+        if r.returncode == 0:
+            verdict = "OK"
+        elif r.returncode == 137:
+            verdict = "MEMORY_LIMIT"
+        else:
+            verdict = "ERROR"
+        return {"verdict": verdict, "stdout": r.stdout, "stderr": r.stderr, "exit_code": r.returncode}
+    except subprocess.TimeoutExpired:
+        return {"verdict": "TIME_LIMIT", "stdout": "", "stderr": "Time limit exceeded", "exit_code": -1}
+PYEOF</code></pre>
+  <div class="info"><b>这段代码做了什么：</b>接收队友页面发来的文件 → 判断是 C++ 还是 C → 开沙箱容器编译运行 → 把结果按队友需要的格式返回。安全参数（断网、限内存）都保留了。</div>
+
+  <h3>1.3 启动后端并测试</h3>
+<pre><code>cd /root/lab-backend
+uvicorn server:app --host 0.0.0.0 --port 8000</code></pre>
+  <p>看到 <code>Uvicorn running on http://0.0.0.0:8000</code> 就起来了。<b>这个窗口保持开着</b>，另开一个终端窗口测试：</p>
+<pre><code>curl http://localhost:8000/api/health</code></pre>
+  <div class="ok"><b>成功标志：</b>返回 <code>{"status":"ok"}</code></div>
+
+  <h3>1.4 改队友的前端地址（关键）</h3>
+  <p>队友页面里写死了 <code>http://localhost:8000/api/run</code>，要改成<b>相对路径</b> <code>/api/run</code>（这样访客访问时会自动指向你的服务器）。在你本地的 <code>teammate-index.html</code> 里改这一行：</p>
+<pre><code>const res = await fetch("/api/run", {</code></pre>
+  <p>改完后，把文件放到服务器的网站目录：</p>
+<pre><code>mkdir -p /root/website
+# 把你改好的 teammate-index.html 上传为 /root/website/index.html
+# 用 Xftp 或 workbench 的文件上传功能拖进去即可</code></pre>
+  <div class="info"><b>为什么用相对路径：</b>写成 <code>/api/run</code>，浏览器会自动用当前网站的域名去请求。不管访客来自哪里，请求都会打到你的服务器，而不是访客自己的电脑。</div>
+
+  <h3>1.5 装 Nginx，把网页和接口串起来</h3>
+<pre><code>yum install -y nginx    # CentOS
+# 或 apt install -y nginx   Ubuntu
+
+cat &gt; /etc/nginx/conf.d/lab.conf &lt;&lt;'EOF'
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        root /root/website;
+        index index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+    }
+}
+EOF
+
+systemctl restart nginx</code></pre>
+  <div class="warn"><b>注意：</b>放行阿里云安全组的 80 端口（ECS 控制台 → 安全组 → 添加规则 → HTTP 80 → 来源 0.0.0.0/0），否则外网访问不了。</div>
+
+  <h3>1.6 验收</h3>
+  <p>浏览器打开 <code>http://你的服务器公网IP</code> → 写代码 → 点"运行("发给后端)"按钮 → 看结果。</p>
+  <div class="ok"><b>成功标志：</b>页面能打开（Monaco 编辑器显示出来），点运行后浏览器按 F12 打开控制台，能看到返回的数据（stdout 里有程序输出）。</div>
+  <div class="err"><b>如果页面打不开：</b>检查安全组 80 端口是否放行、Nginx 是否启动（<code>systemctl status nginx</code>）。<br><b>如果点运行没反应：</b>按 F12 看 Console 的报错，大概率是前端地址没改对或后端没启动。</div>
+</div>
+
+<div class="stage">
+  <h2><span class="num">2</span>二期：做成完整实验室</h2>
+  <p class="sub">一期跑通后再做。目标：登录注册、实验列表、提交历史、自动判题。</p>
+
+  <h3>2.1 需要新建的东西</h3>
+  <table>
+    <tr><th>模块</th><th>内容</th></tr>
+    <tr><td>数据库（SQLite）</td><td>3 张表：用户表、实验表、提交记录表</td></tr>
+    <tr><td>登录注册接口</td><td><code>/api/register</code>、<code>/api/login</code>，用 JWT 保持登录</td></tr>
+    <tr><td>实验接口</td><td><code>/api/experiments</code> 列出实验，每个实验带题目描述和测试用例</td></tr>
+    <tr><td>提交接口</td><td><code>/api/submit</code> 运行代码并和expected输出对比，判定 AC/WA</td></tr>
+    <tr><td>前端页面</td><td>在队友的 index.html 上加登录框、实验列表、提交历史</td></tr>
+  </table>
+
+  <h3>2.2 数据库表设计（SQLite）</h3>
+<pre><code>users:        id, username, password_hash, role(student/teacher)
+experiments:  id, title, description, template_code, expected_output
+submissions:  id, user_id, experiment_id, code, verdict, created_at</code></pre>
+  <p>SQLite 不用装数据库服务，一个文件就是库，Python 自带支持。文档：<a href="https://docs.python.org/3/library/sqlite3.html" target="_blank">Python sqlite3</a></p>
+
+  <h3>2.3 自动判题逻辑</h3>
+  <ol>
+    <li>学生提交代码 → 沙箱运行 → 拿到 stdout</li>
+    <li>把 stdout 和实验的 expected_output 对比（去掉首尾空白）</li>
+    <li>一致 → <b>AC</b>（通过）；不一致 → <b>WA</b>（答案错误）；编译失败 → <b>CE</b>；超时 → <b>TLE</b></li>
+    <li>结果写入 submissions 表，前端显示提交历史</li>
+  </ol>
+
+  <h3>2.4 学习资源</h3>
+  <ul>
+    <li><a href="https://fastapi.tiangolo.com/tutorial/security/" target="_blank">FastAPI 登录认证教程</a></li>
+    <li><a href="https://fastapi.tiangolo.com/tutorial/sql-databases/" target="_blank">FastAPI + SQL 数据库</a></li>
+    <li><a href="https://docs.python.org/3/library/sqlite3.html" target="_blank">SQLite 官方文档</a></li>
+    <li><a href="https://fastapi.tiangolo.com/tutorial/cors/" target="_blank">CORS 跨域配置</a></li>
+  </ul>
+  <div class="info"><b>二期建议：</b>等一期完全跑通、队友的前端也扩展好了再做。如果时间紧，可以只做"实验列表 + 提交判题"，登录先用简单的用户名（不做密码），后续再补——先把核心教学流程跑起来。</div>
+</div>
+
+<div class="stage">
+  <h2>和队友的分工建议</h2>
+  <table>
+    <tr><th>谁</th><th>做什么</th><th>对接点</th></tr>
+    <tr><td>你</td><td>服务器、沙箱、后端接口 <code>/api/run</code>、部署</td><td>告诉队友接口返回格式</td></tr>
+    <tr><td>队友</td><td>前端页面：把结果显示出来、错误标红接真实数据、加登录/实验列表</td><td>按约定的格式发请求</td></tr>
+  </table>
+  <h3>接口约定（发给队友）</h3>
+<pre><code><span class="c">// 请求</span>
+POST /api/run
+{ "files": [{"name": "main.cpp", "content": "..."}], "stdin": "" }
+
+<span class="c">// 返回</span>
+{
+  "verdict": "OK" | "ERROR" | "TIME_LIMIT" | "MEMORY_LIMIT",
+  "stdout": "程序输出",
+  "stderr": "编译错误或程序错误",
+  "exit_code": 0
+}</code></pre>
+  <div class="ok"><b>把这个格式发给队友</b>，他就能把显示和错误标红接上了。标红用的 <code>parseErrors(stderr)</code> 他已经写好，只需把 <code>fakeStderr</code> 换成返回的 <code>data.stderr</code>。</div>
+</div>
+
+<footer>一期：让网页能跑代码（1 天）· 二期：完整实验室 · 算力全在你的阿里云服务器 · 先跑通再扩展</footer>
+</div>
+</body>
+</html>
