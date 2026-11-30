@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三天学会 Docker 沙箱基础 · 详细学习教程</title>
+<style>
+  :root {
+    --ink: #1f2933;
+    --muted: #616e7c;
+    --line: #e4e7eb;
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --green: #16a34a;
+    --green-soft: #f0fdf4;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    padding: 0 16px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 40px 0 80px; }
+  header.hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%);
+    color: #fff; border-radius: 16px; padding: 40px 36px; margin-bottom: 32px;
+  }
+  header.hero h1 { font-size: 30px; margin-bottom: 12px; }
+  header.hero p { opacity: .92; font-size: 15.5px; max-width: 640px; }
+  .hero-tags { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .hero-tags span {
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 4px 14px; font-size: 13px;
+  }
+  h2.day-title {
+    font-size: 24px; margin: 48px 0 6px; padding-left: 14px;
+    border-left: 6px solid var(--blue);
+  }
+  .day-sub { color: var(--muted); margin: 0 0 18px 20px; font-size: 14.5px; }
+  .module {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px 30px; margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .module h3 { font-size: 19px; margin-bottom: 4px; }
+  .module .meta { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .module .meta b { color: var(--blue); }
+  h4 { font-size: 15.5px; margin: 22px 0 8px; color: #111827; }
+  p, li { font-size: 14.5px; }
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  a { color: var(--blue); text-decoration: none; border-bottom: 1px dashed #93c5fd; }
+  a:hover { border-bottom-style: solid; }
+  code {
+    font-family: Consolas, "JetBrains Mono", monospace; font-size: 13px;
+    background: #eef1f4; border-radius: 5px; padding: 2px 7px; color: #b91c1c;
+  }
+  pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.65;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  pre .cmt { color: #7dd3fc; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+  th { background: #f1f5f9; text-align: left; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; vertical-align: top; }
+  .box {
+    border-radius: 10px; padding: 14px 18px; margin: 14px 0; font-size: 14px;
+  }
+  .box.tip    { background: var(--green-soft); border: 1px solid #bbf7d0; }
+  .box.warn   { background: var(--amber-soft); border: 1px solid #fde68a; }
+  .box.danger { background: var(--red-soft);   border: 1px solid #fecaca; }
+  .box.goal   { background: var(--blue-soft);  border: 1px solid #bfdbfe; }
+  .box .t { font-weight: 700; display: block; margin-bottom: 4px; }
+  .box.tip .t { color: #15803d; }
+  .box.warn .t { color: #b45309; }
+  .box.danger .t { color: #b91c1c; }
+  .box.goal .t { color: #1d4ed8; }
+  .check {
+    background: var(--purple-soft); border: 1px solid #ddd6fe;
+    border-radius: 10px; padding: 14px 18px; margin: 16px 0 4px;
+  }
+  .check .t { font-weight: 700; color: var(--purple); display: block; margin-bottom: 6px; }
+  .check li { margin: 3px 0; }
+  .overview { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px; }
+  .overview table th:first-child, .overview table td:first-child { width: 56px; text-align: center; }
+  .day-badge {
+    display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px;
+    padding: 2px 10px; margin-right: 8px; vertical-align: 2px;
+  }
+  .d1 { background: var(--blue-soft); color: var(--blue); }
+  .d2 { background: var(--amber-soft); color: var(--amber); }
+  .d3 { background: var(--green-soft); color: var(--green); }
+  .final { background: linear-gradient(135deg, #14532d, #16a34a); color: #fff; border: none; }
+  .final h3 { color: #fff; }
+  .final code { background: rgba(255,255,255,.15); color: #fde68a; }
+  .final a { color: #fef08a; border-bottom-color: #fef08a; }
+  .final pre { background: rgba(0,0,0,.35); }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 28px; margin-bottom: 32px; }
+  .toc b { font-size: 16px; }
+  .toc ol { margin-top: 8px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 48px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>三天学会 Docker 沙箱基础</h1>
+  <p>这份教程以你的「三天学习路线」为骨架展开。整条路线的隐藏主线是：<b>学会用 Docker + 系统限制 + Python 子进程，搭建一个能安全运行不可信代码的迷你沙箱执行器</b>——这正是在线判题系统（OJ）、AI 代码执行工具的核心技术。每天学完都有明确的自测标准，所有资源均为官方文档。</p>
+  <div class="hero-tags">
+    <span>⏱ 总计约 14 小时</span>
+    <span>📦 6 个学习模块</span>
+    <span>🎯 1 个毕业项目</span>
+    <span>🔗 全部官方资源</span>
+  </div>
+</header>
+
+<div class="overview">
+  <h2 style="font-size:20px; margin-bottom:10px;">📋 总览：三天路线图</h2>
+  <table>
+    <tr><th>顺序</th><th>内容</th><th>时间</th><th>怎么学</th><th>安排</th></tr>
+    <tr><td>1</td><td>Docker 官方 Get Started 前 3 节</td><td>4h</td><td>官方文档，只做前面部分</td><td><span class="day-badge d1">Day 1</span></td></tr>
+    <tr><td>2</td><td>亲手写出第一个 Dockerfile（编译 hello.c）</td><td>2h</td><td>自己写，别抄</td><td><span class="day-badge d1">Day 1</span></td></tr>
+    <tr><td>3</td><td><code>docker run</code> 的 10 个常用参数</td><td>2h</td><td>逐个试，故意漏掉看会怎样</td><td><span class="day-badge d2">Day 2</span></td></tr>
+    <tr><td>4</td><td>Linux 信号与 <code>timeout</code></td><td>2h</td><td><code>man timeout</code>，实际测</td><td><span class="day-badge d2">Day 2</span></td></tr>
+    <tr><td>5</td><td>Python <code>subprocess</code> 模块</td><td>3h</td><td>官方文档，只学 <code>run()</code></td><td><span class="day-badge d3">Day 3</span></td></tr>
+    <tr><td>6</td><td><code>tempfile</code> + <code>shutil.rmtree</code></td><td>1h</td><td>写小脚本练习</td><td><span class="day-badge d3">Day 3</span></td></tr>
+  </table>
+  <div class="box warn" style="margin-top:14px;">
+    <span class="t">环境准备（开始前 10 分钟）</span>
+    你的学习环境是<b>远程 Linux 服务器</b>（无需在本地搞双系统/WSL）。按官方文档装 Docker Engine（不是 Docker Desktop）：<a href="https://docs.docker.com/engine/install/" target="_blank">Docker Engine 安装指南（按发行版选）</a>，例如 <a href="https://docs.docker.com/engine/install/ubuntu/" target="_blank">Ubuntu</a> / <a href="https://docs.docker.com/engine/install/centos/" target="_blank">CentOS</a> / <a href="https://docs.docker.com/engine/install/debian/" target="_blank">Debian</a>。装完执行<b>非 root 用户免 sudo</b>：<a href="https://docs.docker.com/engine/install/linux-postinstall/" target="_blank">Linux post-install 步骤</a>（把自己加入 docker 组）。验证：<code>docker --version</code> 和 <code>docker run hello-world</code> 都成功即可。Day 2/3 的 Linux 命令直接在服务器终端上练习。
+  </div>
+</div>
+
+<div class="toc">
+  <b>📑 目录</b>
+  <ol>
+    <li><a href="#day1">Day 1 —— 容器是什么 &amp; 造出第一个镜像（6h）</a></li>
+    <li><a href="#day2">Day 2 —— 控制容器 &amp; 控制进程（4h）</a></li>
+    <li><a href="#day3">Day 3 —— 用 Python 把一切串起来（4h）</a></li>
+    <li><a href="#final">毕业项目：迷你代码沙箱执行器</a></li>
+  </ol>
+</div>
+
+<!-- ================= DAY 1 ================= -->
+<h2 class="day-title" id="day1">Day 1 · 容器是什么 &amp; 造出第一个镜像</h2>
+<p class="day-sub">今日目标：理解「镜像 vs 容器」，跑通官方教程，并亲手写出一个能编译 C 程序的 Dockerfile。约 6 小时。</p>
+
+<div class="module">
+  <h3>模块 1 · Docker 官方 Get Started 前 3 节</h3>
+  <div class="meta"><b>4 小时</b> · 官方文档，只做前面部分，不要贪多</div>
+
+  <div class="box goal"><span class="t">🎯 学习目标</span>
+    能用自己的话说清三个问题：① 镜像和容器是什么关系？② 容器和虚拟机的区别？③ 一个镜像是怎么「构建」出来的？
+  </div>
+
+  <h4>📚 核心资源</h4>
+  <ul>
+    <li><b>主教程（今天的主线）：</b><a href="https://docs.docker.com/get-started/" target="_blank">Docker 官方 Get Started 教程</a> —— 打开后按页面顺序做前 3 个部分即可，后面的 Kubernetes 等内容今天跳过。</li>
+    <li><b>概念补充：</b><a href="https://docs.docker.com/get-started/docker-overview/" target="_blank">What is Docker？（Docker 总览）</a> —— 讲清架构：客户端、守护进程、镜像仓库。</li>
+    <li><b>概念补充：</b><a href="https://docs.docker.com/get-started/what-is-a-container/" target="_blank">What is a Container？</a> —— 官方对「容器 vs 虚拟机」的图解，Day 1 必读。</li>
+    <li><b>概念补充：</b><a href="https://docs.docker.com/get-started/what-is-an-image/" target="_blank">What is an Image？</a> —— 讲分层（layers）机制，理解为什么构建那么快。</li>
+    <li><b>交互式实验场（可选，卡壳时用）：</b><a href="https://labs.play-with-docker.com/" target="_blank">Play with Docker</a> —— 浏览器里直接开一个临时 Docker 环境，不想在本机装东西也能完成教程。</li>
+    <li><b>中文辅助（看英文累了再读）：</b><a href="https://docker-practice.github.io/zh-cn/" target="_blank">Docker — 从入门到实践（开源中文书）</a></li>
+  </ul>
+
+  <h4>🧭 建议节奏（4h）</h4>
+  <table>
+    <tr><th>时间</th><th>做什么</th></tr>
+    <tr><td>0:00–0:40</td><td>读 What is Docker / What is a Container，画一张「镜像 → 容器」关系草图</td></tr>
+    <tr><td>0:40–2:00</td><td>跟着 Get Started 第 1 节：拉取并运行你的第一个容器（<code>docker run -d -p 8080:80 docker/getting-started</code>）</td></tr>
+    <tr><td>2:00–3:20</td><td>第 2 节：修改应用代码 → 重新构建镜像 → 观察镜像分层带来的构建加速</td></tr>
+    <tr><td>3:20–4:00</td><td>第 3 节：把镜像推送到 <a href="https://hub.docker.com/" target="_blank">Docker Hub</a>（注册免费账号），体验完整的「构建-分享」闭环</td></tr>
+  </table>
+
+  <div class="box tip"><span class="t">💡 只做前三节的原因</span>
+    Get Started 后半部分进入持久化、Compose、Kubernetes 等进阶话题，与本路线目标（沙箱执行器）无关。教程里唯一要记住的「魔法时刻」：<b>改一行代码重建镜像只花了 1 秒</b>——那就是分层缓存的力量。
+  </div>
+
+  <div class="check"><span class="t">✅ 自测清单（全部通过才算完成）</span>
+    <ul>
+      <li>能说出镜像和容器的关系（提示：类 vs 实例 / 程序 vs 进程）</li>
+      <li><code>docker ps</code> 和 <code>docker images</code> 分别列出什么？</li>
+      <li>为什么删掉容器再新建，之前写进去的数据没了？</li>
+    </ul>
+  </div>
+</div>
+
+<div class="module">
+  <h3>模块 2 · 亲手写出第一个 Dockerfile（编译 hello.c）</h3>
+  <div class="meta"><b>2 小时</b> · 自己写，别抄 —— 抄一遍是骗自己</div>
+
+  <div class="box goal"><span class="t">🎯 学习目标</span>
+    从零写一个 Dockerfile：以 <code>gcc</code> 镜像为底座，把一个 <code>hello.c</code> 拷进去编译，运行容器后输出 <code>Hello, Sandbox!</code>。
+  </div>
+
+  <h4>📚 核心资源</h4>
+  <ul>
+    <li><b>Dockerfile 官方参考：</b><a href="https://docs.docker.com/reference/dockerfile/" target="_blank">Dockerfile reference</a> —— 今天只需要看 <code>FROM</code> / <code>COPY</code> / <code>RUN</code> / <code>WORKDIR</code> / <code>CMD</code> 五条指令，<b>只看这五个</b>，别往下翻。</li>
+    <li><b>编写最佳实践：</b><a href="https://docs.docker.com/build/building/best-practices/" target="_blank">Best practices for writing Dockerfiles</a> —— 睡前当杂文读，重点理解「为什么 RUN 要合并成一层」。</li>
+    <li><b>gcc 基础镜像：</b><a href="https://hub.docker.com/_/gcc" target="_blank">Docker Hub 官方 gcc 镜像页</a> —— 滚动到 "How to use this image" 看示例。</li>
+    <li><b>.dockerignore 说明：</b><a href="https://docs.docker.com/build/concepts/context/#dockerignore-files" target="_blank">.dockerignore 文档</a></li>
+  </ul>
+
+  <h4>🛠️ 动手步骤（先别看下面的参考答案）</h4>
+  <ol>
+    <li>新建目录 <code>hello-sandbox/</code>，在里面创建 <code>hello.c</code>：</li>
+  </ol>
+
+<pre><code><span class="cmt">// hello.c</span>
+#include &lt;stdio.h&gt;
+int main(void) {
+    printf("Hello, Sandbox!\n");
+    return 0;
+}</code></pre>
+
+  <ol start="2">
+    <li>自己写 <code>Dockerfile</code>。提示词：<b>用什么做基础镜像？</b>→ <b>怎么把 hello.c 放进去？</b>→ <b>怎么编译？</b>→ <b>容器启动时默认执行什么？</b>四个问题对应四条指令。</li>
+    <li>构建并运行：<code>docker build -t hello-sandbox .</code> 然后 <code>docker run --rm hello-sandbox</code></li>
+    <li>看到 <code>Hello, Sandbox!</code> 即成功。</li>
+  </ol>
+
+  <div class="box warn"><span class="t">⚠️ 写完再对照（参考答案）</span>
+<pre><code>FROM gcc:latest
+WORKDIR /app
+COPY hello.c .
+RUN gcc hello.c -o hello
+CMD ["./hello"]</code></pre>
+    常见报错排查：① <code>gcc: error: hello.c: No such file</code> → 忘了 COPY 或 COPY 的路径不对；② <code>exec ./hello: no such file</code> → 编译失败但 RUN 没报错？检查 WORKDIR；③ 服务器上拉镜像慢/超时 → 配置镜像加速器：<a href="https://docs.docker.com/engine/daemon/" target="_blank">daemon 配置文档</a>（国内可加阿里云/USTC 加速地址，编辑 <code>/etc/docker/daemon.json</code> 后 <code>sudo systemctl restart docker</code>）；④ 每条命令都要加 <code>sudo</code> → 你没做 post-install 步骤，把自己加入 <code>docker</code> 组。
+  </div>
+
+  <h4>🧪 进阶小挑战（有余力再做）</h4>
+  <ul>
+    <li>把 <code>gcc:latest</code>（约 1.4GB）换成 <a href="https://hub.docker.com/_/alpine" target="_blank">alpine</a> + 手动装 tcc，或者搜索「gcc 镜像多阶段构建」，感受镜像瘦身。</li>
+    <li>给镜像打两个 tag：<code>docker tag hello-sandbox:latest hello-sandbox:v1</code>，体会 tag 只是「别名」。</li>
+  </ul>
+
+  <div class="check"><span class="t">✅ 自测清单</span>
+    <ul>
+      <li>不看资料能默写这 5 条指令并解释各自动作</li>
+      <li>改一行 hello.c 后重新 build，为什么第二次只花一两秒？（分层缓存）</li>
+      <li><code>CMD</code> 和将来会遇到的 <code>ENTRYPOINT</code> 有什么区别？（先留个印象，Day 2 会用到）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= DAY 2 ================= -->
+<h2 class="day-title" id="day2">Day 2 · 控制容器 &amp; 控制进程</h2>
+<p class="day-sub">今日目标：熟练使用 docker run 的关键参数，并理解操作系统如何用「信号」杀进程——这两件事拼起来就是沙箱的骨架。约 4 小时。</p>
+
+<div class="module">
+  <h3>模块 3 · <code>docker run</code> 的 10 个常用参数</h3>
+  <div class="meta"><b>2 小时</b> · 逐个试，故意漏掉看会怎样 —— 破坏式学习最深刻</div>
+
+  <div class="box goal"><span class="t">🎯 学习目标</span>
+    每个参数都能回答两件事：不加会怎样？加了之后我能观察到的变化是什么？
+  </div>
+
+  <h4>📚 核心资源</h4>
+  <ul>
+    <li><b>docker run 官方参考（今天唯一的主文档）：</b><a href="https://docs.docker.com/reference/cli/docker/container/run/" target="_blank">docker container run reference</a> —— 页面很长，按需用浏览器 Ctrl+F 查参数名。</li>
+    <li><b>端口映射详解：</b><a href="https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/" target="_blank">Publishing and exposing ports</a></li>
+    <li><b>数据卷详解：</b><a href="https://docs.docker.com/engine/storage/volumes/" target="_blank">Volumes 官方文档</a></li>
+    <li><b>资源限制详解：</b><a href="https://docs.docker.com/engine/containers/resource_constraints/" target="_blank">Resource constraints</a> —— 内存/CPU 限制，沙箱的灵魂。</li>
+  </ul>
+
+  <h4>🧪 十个参数逐个实验</h4>
+  <table>
+    <tr><th>#</th><th>参数</th><th>作用</th><th>故意漏掉会怎样（自己做实验）</th></tr>
+    <tr><td>1</td><td><code>--name web1</code></td><td>给容器命名</td><td>Docker 随机取名（如 <code>angry_nobel</code>），后面引用很麻烦</td></tr>
+    <tr><td>2</td><td><code>-d</code></td><td>后台运行</td><td>终端被日志占住，Ctrl+C 直接把容器停了</td></tr>
+    <tr><td>3</td><td><code>-it</code></td><td>交互式终端</td><td><code>docker run ubuntu</code> 秒退；对比 <code>docker run -it ubuntu</code> 进得去 shell</td></tr>
+    <tr><td>4</td><td><code>--rm</code></td><td>退出即删容器</td><td><code>docker ps -a</code> 堆满尸体容器</td></tr>
+    <tr><td>5</td><td><code>-p 8080:80</code></td><td>端口映射</td><td>宿主机访问不了容器里的网站</td></tr>
+    <tr><td>6</td><td><code>-v $PWD/data:/data</code></td><td>挂载目录</td><td>容器删除后数据全丢</td></tr>
+    <tr><td>7</td><td><code>-e MY_VAR=hello</code></td><td>注入环境变量</td><td>容器内 <code>echo $MY_VAR</code> 为空</td></tr>
+    <tr><td>8</td><td><code>-w /app</code></td><td>指定工作目录</td><td>相对路径全部找不到文件</td></tr>
+    <tr><td>9</td><td><code>--memory=100m --cpus=0.5</code></td><td>限制内存/CPU</td><td>容器里跑死循环能吃光你的机器（<b>小心测试</b>）</td></tr>
+    <tr><td>10</td><td><code>--network=none</code></td><td>断网</td><td>容器里 <code>ping</code>/<code>curl</code> 全部失败 —— 沙箱防外联的关键</td></tr>
+  </table>
+
+  <div class="box tip"><span class="t">💡 组合技演示（沙箱雏形）</span>
+<pre><code>docker run --rm -it --network=none --memory=100m --cpus=0.5 \
+  -v "$PWD/code:/sandbox" -w /sandbox gcc:latest \
+  sh -c "gcc main.c -o prog && ./prog"</code></pre>
+    这一行 = 断网 + 限资源 + 把本地代码目录喂进去编译运行。Day 3 你会用 Python 自动化它。
+  </div>
+
+  <div class="check"><span class="t">✅ 自测清单</span>
+    <ul>
+      <li>不看表格，写出一条包含 --rm、-v、--memory 的完整 run 命令</li>
+      <li><code>-p 8080:80</code> 哪个是宿主机端口？（做个实验验证你的猜测）</li>
+      <li>为什么沙箱场景必须加 <code>--network=none</code>？</li>
+    </ul>
+  </div>
+</div>
+
+<div class="module">
+  <h3>模块 4 · Linux 信号与 <code>timeout</code></h3>
+  <div class="meta"><b>2 小时</b> · <code>man timeout</code> + 实际测 —— 直接在你的远程 Linux 服务器终端上做</div>
+
+  <div class="box goal"><span class="t">🎯 学习目标</span>
+    理解「信号是操作系统通知进程的事件」，掌握 SIGTERM / SIGKILL / SIGINT 的区别，能用 <code>timeout</code> 命令给任何程序上「死刑闹钟」。
+  </div>
+
+  <h4>📚 核心资源</h4>
+  <ul>
+    <li><b>信号总表（权威）：</b><a href="https://man7.org/linux/man-pages/man7/signal.7.html" target="_blank">man7.org · signal(7)</a> —— 只需认识表里的前几个常用信号，不必通读。</li>
+    <li><b>timeout 手册：</b><a href="https://man7.org/linux/man-pages/man1/timeout.1.html" target="_blank">man7.org · timeout(1)</a>，或终端直接 <code>man timeout</code>。</li>
+    <li><b>GNU CoreUtils timeout 在线手册：</b><a href="https://www.gnu.org/software/coreutils/manual/html_node/timeout-invocation.html" target="_blank">timeout invocation</a></li>
+    <li><b>kill 命令：</b><a href="https://man7.org/linux/man-pages/man1/kill.1.html" target="_blank">man7.org · kill(1)</a></li>
+    <li><b>中文图解（辅助）：</b><a href="https://www.ruanyifeng.com/blog/2019/07/linux-signal.html" target="_blank">阮一峰 · Linux 信号简介</a></li>
+  </ul>
+
+  <h4>🧪 五个必做实验</h4>
+  <pre><code><span class="cmt"># 0. 准备一个死循环程序</span>
+cat &gt; loop.c &lt;&lt;'EOF'
+#include &lt;stdio.h&gt;
+int main(void){ while(1); return 0; }
+EOF
+gcc loop.c -o loop
+
+<span class="cmt"># 1. 给它 3 秒钟：超时默认发 SIGTERM</span>
+timeout 3s ./loop; echo "exit code = $?"   <span class="cmt"># 输出 124 = 超时被杀</span>
+
+<span class="cmt"># 2. SIGTERM 和 SIGKILL 的区别：用 trap 抓信号</span>
+cat &gt; trap_test.sh &lt;&lt;'EOF'
+#!/bin/bash
+trap 'echo "caught SIGTERM, cleaning up"; exit 0' TERM
+while true; do sleep 1; done
+EOF
+bash trap_test.sh &amp;  kill -TERM $!   <span class="cmt"># 能看到清理信息</span>
+kill -9 $!                            <span class="cmt"># 直接消失，进程来不及说遗言</span>
+
+<span class="cmt"># 3. SIGTERM 杀不死硬循环 CPU 程序？试试 -k</span>
+timeout -k 2s 3s ./loop   <span class="cmt"># 3秒发TERM，再等2秒补一发KILL</span>
+
+<span class="cmt"># 4. 你每天在用的 SIGINT</span>
+./loop   <span class="cmt"># 然后 Ctrl+C —— 那就是 SIGINT</span>
+
+<span class="cmt"># 5. 查看进程收到信号时的退出码</span>
+timeout 2s ./loop; echo $?   <span class="cmt"># 124；被信号直接杀死的进程则是 128+信号编号</span></code></pre>
+
+  <div class="box warn"><span class="t">⚠️ 沙箱视角的关键认知</span>
+    用户代码可以在 <code>trap</code> 里捕获 SIGTERM 然后装死不退出，所以沙箱必须「先 TERM 后 KILL 两段式」——<code>timeout -k</code> 就是官方给出的标准解法。Day 3 的 <code>subprocess.run(timeout=...)</code> 同样遵循这个套路。
+  </div>
+
+  <div class="check"><span class="t">✅ 自测清单</span>
+    <ul>
+      <li>SIGINT / SIGTERM / SIGKILL 各由谁发出？哪个无法被捕获？</li>
+      <li>退出码 124 和 137 分别意味着什么？</li>
+      <li>为什么 <code>timeout -k 2s 3s cmd</code> 要给两个时间？</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= DAY 3 ================= -->
+<h2 class="day-title" id="day3">Day 3 · 用 Python 把一切串起来</h2>
+<p class="day-sub">今日目标：用 subprocess 调起并管住外部程序，用 tempfile 管理临时目录 —— 到这里，你已经能独立写出沙箱执行器的核心代码。约 4 小时。</p>
+
+<div class="module">
+  <h3>模块 5 · Python <code>subprocess</code> 模块（只学 <code>run()</code>）</h3>
+  <div class="meta"><b>3 小时</b> · 官方文档，只学 <code>run()</code> —— Popen 等进阶内容今天不碰</div>
+
+  <div class="box goal"><span class="t">🎯 学习目标</span>
+    用 <code>subprocess.run()</code> 运行命令、捕获输出、检查退出码、实施超时控制，并能优雅处理 <code>TimeoutExpired</code>。
+  </div>
+
+  <h4>📚 核心资源</h4>
+  <ul>
+    <li><b>官方文档（主教材，已验证有效）：</b><a href="https://docs.python.org/3/library/subprocess.html" target="_blank">subprocess — Subprocess management</a> —— 精读顺序见下表。</li>
+    <li><b>安全须知（必读 5 分钟）：</b><a href="https://docs.python.org/3/library/subprocess.html#security-considerations" target="_blank">Security Considerations</a> —— 为什么永远别对用户输入用 <code>shell=True</code>。</li>
+    <li><b>re 模块实战前热身（可选）：</b><a href="https://docs.python.org/zh-cn/3/library/subprocess.html" target="_blank">subprocess 中文版官方文档</a></li>
+  </ul>
+
+  <h4>📖 文档精读路线（3h 拆解）</h4>
+  <table>
+    <tr><th>时间</th><th>读什么</th><th>配合动手</th></tr>
+    <tr><td>0:00–0:40</td><td>「Using the subprocess Module」开篇 + <code>run()</code> 的完整签名</td><td>把文档里 3 个示例逐条在 REPL 里敲一遍</td></tr>
+    <tr><td>0:40–1:40</td><td>参数详解：<code>capture_output</code> / <code>text</code> / <code>timeout</code> / <code>check</code> / <code>cwd</code> / <code>env</code> / <code>input</code></td><td>每个参数写一行实验代码验证</td></tr>
+    <tr><td>1:40–2:20</td><td>异常家族：<code>TimeoutExpired</code> / <code>CalledProcessError</code></td><td>故意制造两种异常并捕获打印</td></tr>
+    <tr><td>2:20–3:00</td><td><code>CompletedProcess</code> 对象（<code>.returncode</code> / <code>.stdout</code> / <code>.stderr</code>）</td><td>完成下面的综合小练习</td></tr>
+  </table>
+
+  <h4>🧪 核心代码模板（亲手敲，别复制）</h4>
+  <pre><code>import subprocess
+
+<span class="cmt"># 1. 基本运行 + 捕获输出</span>
+r = subprocess.run(
+    ["gcc", "hello.c", "-o", "hello"],   <span class="cmt"># 列表形式，不用 shell</span>
+    capture_output=True, text=True,      <span class="cmt"># 输出按字符串而不是字节</span>
+    cwd="/tmp/work", timeout=10,         <span class="cmt"># 工作目录 + 10秒闹钟</span>
+)
+print(r.returncode)   <span class="cmt"># 0 表示成功</span>
+print(r.stdout, r.stderr)
+
+<span class="cmt"># 2. 超时处理 —— 沙箱的核心模式</span>
+try:
+    r = subprocess.run(["./prog"], input="3 5\n", capture_output=True,
+                       text=True, timeout=2)
+except subprocess.TimeoutExpired:
+    print("超时，判定为死循环")
+
+<span class="cmt"># 3. check=True：非零退出码直接抛异常</span>
+subprocess.run(["gcc", "bad.c"], capture_output=True, check=True)</code></pre>
+
+  <div class="box tip"><span class="t">💡 和 Day 2 知识连线</span>
+    <code>run(timeout=2)</code> 超时后 Python 的动作：<b>先向进程发 SIGKILL 再抛 TimeoutExpired</b>（文档原文）。回想 Day 2：为什么它跳过了 SIGTERM 直接 KILL？—— 因为对不可信代码，温和提醒毫无意义。想模拟「先 TERM 后 KILL」，用 <code>Popen</code> + 手动发信号，那是你毕业后的进阶方向。
+  </div>
+
+  <div class="check"><span class="t">✅ 自测清单</span>
+    <ul>
+      <li><code>["ls", "-l"]</code> 和 <code>"ls -l"</code> + <code>shell=True</code> 的本质区别？各有什么风险？</li>
+      <li>忘了加 <code>text=True</code>，<code>r.stdout</code> 的类型是什么？</li>
+      <li>如何让子进程「答一道题」？（<code>input=</code> 参数喂 stdin）</li>
+    </ul>
+  </div>
+</div>
+
+<div class="module">
+  <h3>模块 6 · <code>tempfile</code> + <code>shutil.rmtree</code></h3>
+  <div class="meta"><b>1 小时</b> · 写小脚本练习</div>
+
+  <div class="box goal"><span class="t">🎯 学习目标</span>
+    为每次代码执行创建一次性临时目录，用完彻底删除，不污染宿主机。
+  </div>
+
+  <h4>📚 核心资源</h4>
+  <ul>
+    <li><b>tempfile 官方文档：</b><a href="https://docs.python.org/3/library/tempfile.html" target="_blank">tempfile — Generate temporary files and directories</a> —— 今天只需 <code>mkdtemp</code> 和 <code>TemporaryDirectory</code> 两节。</li>
+    <li><b>shutil 官方文档：</b><a href="https://docs.python.org/3/library/shutil.html" target="_blank">shutil — High-level file operations</a> —— 只看 <a href="https://docs.python.org/3/library/shutil.html#shutil.rmtree" target="_blank">shutil.rmtree</a> 小节。</li>
+  </ul>
+
+  <h4>🧪 练习脚本</h4>
+  <pre><code>import tempfile, shutil, pathlib
+
+<span class="cmt"># 方式一：mkdtemp + rmtree（手动管理，看得见过程）</span>
+d = tempfile.mkdtemp(prefix="run_")      <span class="cmt"># 例如 /tmp/run_a1b2c3</span>
+pathlib.Path(d, "main.py").write_text('print("hi from temp")')
+print(d)
+shutil.rmtree(d)                          <span class="cmt"># 彻底删除整个目录树</span>
+print(pathlib.Path(d).exists())           <span class="cmt"># False</span>
+
+<span class="cmt"># 方式二：with 语法，自动清理（推荐）</span>
+with tempfile.TemporaryDirectory() as d:
+    pathlib.Path(d, "main.py").write_text('print("hi")')
+    <span class="cmt"># ...在这里 subprocess.run(...)...</span>
+<span class="cmt"># 离开 with 块，目录已自动消失</span></code></pre>
+
+  <div class="box danger"><span class="t">🚨 安全红线</span>
+    <code>shutil.rmtree</code> 是<b>不可恢复删除</b>，且会顺着路径一路删下去。删除前永远确认路径来自 <code>mkdtemp</code> 的返回值，绝不能拼接用户可控的字符串。官方文档原话："If <i>onerror</i> is omitted, errors ... are ignored" —— 想要严格模式请传 <code>ignore_errors=False</code> 并捕获异常。
+  </div>
+
+  <div class="check"><span class="t">✅ 自测清单</span>
+    <ul>
+      <li>mkdtemp 创建的目录在系统哪里？和 <code>os.mkdir("tmp")</code> 相比好在哪？</li>
+      <li>两种方式（with / 手动 rmtree）你会在沙箱里选哪种？为什么？</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<h2 class="day-title" id="final">🎓 毕业项目 · 迷你代码沙箱执行器</h2>
+<p class="day-sub">把 6 个模块全部串起来：输入一段用户提交的 C 代码 → 临时目录落盘 → 限时限资源断网运行 → 返回结果并清理。预计 1–2 小时。</p>
+
+<div class="module final">
+  <h3>项目要求</h3>
+  <ul>
+    <li>接受用户代码字符串（模拟 OJ 的提交）</li>
+    <li>用 <code>tempfile.TemporaryDirectory</code> 建工作目录，写入 <code>main.c</code></li>
+    <li>容器内编译 + 运行：<code>docker run --rm --network=none --memory=100m --cpus=0.5 -v 目录:/sandbox -w /sandbox gcc:latest ...</code></li>
+    <li>外层再套 <code>subprocess.run(..., timeout=15)</code> 双保险</li>
+    <li>区分并返回三种结果：<b>通过</b> / <b>编译错误</b>（returncode≠0 且无超时）/ <b>超时</b>（TimeoutExpired）</li>
+  </ul>
+  <h3 style="margin-top:18px;">参考骨架</h3>
+  <pre><code>import subprocess, tempfile, pathlib
+
+def run_submission(code: str) -&gt; dict:
+    with tempfile.TemporaryDirectory(prefix="oj_") as d:
+        pathlib.Path(d, "main.c").write_text(code)
+        try:
+            r = subprocess.run(
+                ["docker", "run", "--rm", "--network=none",
+                 "--memory=100m", "--cpus=0.5",
+                 "-v", f"{d}:/sandbox", "-w", "/sandbox",
+                 "gcc:latest", "sh", "-c", "gcc main.c -o prog &amp;&amp; ./prog"],
+                capture_output=True, text=True, timeout=15)
+        except subprocess.TimeoutExpired:
+            return {"verdict": "TIME_LIMIT_EXCEEDED"}
+        if r.returncode == 0:
+            return {"verdict": "OK", "output": r.stdout}
+        return {"verdict": "COMPILE_ERROR", "detail": r.stderr}</code></pre>
+  <p style="margin-top:14px;">写完后自测三份提交：正常代码、<code>int main(){while(1);}</code>（超时）、<code>int main(){</code>（编译错误）。全部判定正确，你就是本课程的毕业生。🎉</p>
+  <p style="margin-top:10px;">进阶方向（毕业后）：用 <a href="https://docs.docker.com/engine/containers/resource_constraints/" target="_blank">cgroup 更细粒度限制</a> · 读 <a href="https://man7.org/linux/man-pages/man2/prlimit.2.html" target="_blank">prlimit(2)</a> 限制进程数 · 参考 <a href="https://github.com/QingdaoU/Judger" target="_blank">开源项目 Judger</a> 学习工业级沙箱实现。</p>
+</div>
+
+<footer>三天 14 小时 · 遇到卡点先查官方文档，再动手实验 —— 教程的终点是毕业项目，不是读完最后一页。</footer>
+</div>
+</body>
+</html>
