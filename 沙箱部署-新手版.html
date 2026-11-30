@@ -75,24 +75,25 @@ docker --version</code></pre>
 
 <div class="step">
   <h2><span class="n">4</span>配镜像加速（不配会很慢）</h2>
-  <p class="what">国内直接连 Docker 官网下载镜像特别慢。阿里云给每个用户免费提供了加速器，配一下：</p>
-  <ol>
-    <li>在你自己电脑的浏览器打开：<a href="https://cr.console.aliyun.com/" target="_blank">https://cr.console.aliyun.com/</a>，用阿里云账号登录</li>
-    <li>左侧找「镜像工具」→「镜像加速器」，会看到一串地址，长得像 <code>https://abcd1234.mirror.aliyuncs.com</code>，<b>复制它</b></li>
-    <li>回到服务器终端，把下面命令里的地址换成你刚复制的，贴进去：</li>
-  </ol>
+  <p class="what">国内直接连 Docker 官网下载镜像会超时。现在单个源经常失效，所以要<b>一次配好几个源</b>，Docker 会自动换着试。把下面整块贴进去执行：</p>
 <pre><code>mkdir -p /etc/docker
 
 tee /etc/docker/daemon.json &lt;&lt;'EOF'
 {
-  "registry-mirrors": ["https://换成你自己的地址.mirror.aliyuncs.com"]
+  "registry-mirrors": [
+    "https://docker.1ms.run",
+    "https://docker.xuanyuan.me",
+    "https://docker.m.daocloud.io"
+  ]
 }
 EOF
 
+systemctl daemon-reload
 systemctl restart docker
 
-docker info | grep -A 2 "Registry Mirrors"</code></pre>
-  <div class="ok"><b>成功标志：</b>最后一行能看到你刚填的地址。</div>
+docker info | grep -A 6 "Registry Mirrors"</code></pre>
+  <div class="ok"><b>成功标志：</b>最后能看到刚填的几个地址都列出来了。</div>
+  <div class="err"><b>说明：</b>阿里云自带的镜像加速器已停止同步新镜像，单靠它可能拉不下来，所以这里改用上面这三个目前可用的源。</div>
 </div>
 
 <div class="step">
