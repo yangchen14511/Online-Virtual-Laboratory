@@ -100,6 +100,15 @@ def _build_docker_command(
 
 def run_code(files: list[dict], stdin: str = "", timeout: float = 6.0) -> dict:
     """编译并运行提交的文件，返回前端约定的结果字典。"""
+    if not files:
+        return {
+            "verdict": "ERROR",
+            "stdout": "",
+            "stderr": "没有提交文件",
+            "exit_code": -1,
+            "duration_ms": 0,
+        }
+
     workdir = Path(tempfile.mkdtemp(prefix="lab_"))
     container_name = f"lab-{uuid.uuid4().hex[:12]}"
     started = time.monotonic()
