@@ -47,6 +47,14 @@ docker run --rm hello-world
 docker build -t sandbox-gcc:1.0 sandbox-images/gcc
 ```
 
+国内网络如果拉取 Alpine 包很慢，可以加镜像参数：
+
+```bash
+docker build \
+  --build-arg APK_MIRROR=mirrors.aliyun.com \
+  -t sandbox-gcc:1.0 sandbox-images/gcc
+```
+
 验证镜像：
 
 ```bash
