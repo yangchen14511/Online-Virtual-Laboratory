@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网上虚拟实验室 · 实现步骤设计</title>
+<style>
+  :root {
+    --ink: #1f2933; --muted: #616e7c; --line: #e4e7eb; --bg: #f7f8fa; --card: #fff;
+    --blue: #2563eb; --blue-soft: #eff6ff; --green: #16a34a; --green-soft: #f0fdf4;
+    --amber: #d97706; --amber-soft: #fffbeb; --red: #dc2626; --red-soft: #fef2f2;
+    --purple: #7c3aed; --purple-soft: #f5f3ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.78; padding: 0 16px; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 40px 0 80px; }
+  header.hero { background: linear-gradient(135deg,#0f766e 0%,#0891b2 55%,#2563eb 100%); color:#fff; border-radius:16px; padding:40px 36px; margin-bottom:32px; }
+  header.hero h1 { font-size:30px; margin-bottom:12px; }
+  header.hero p { opacity:.94; font-size:15.5px; max-width:680px; }
+  .hero-tags { margin-top:18px; display:flex; gap:10px; flex-wrap:wrap; }
+  .hero-tags span { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:4px 14px; font-size:13px; }
+  h2.sec { font-size:23px; margin:48px 0 6px; padding-left:14px; border-left:6px solid var(--blue); }
+  .sec-sub { color:var(--muted); margin:0 0 18px 20px; font-size:14.5px; }
+  h3.phase { font-size:18px; margin:0 0 4px; }
+  .module, .phase-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 30px; margin-bottom:22px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .phase-num { display:inline-block; font-size:12px; font-weight:700; border-radius:6px; padding:2px 10px; margin-right:8px; vertical-align:2px; }
+  .p0{background:var(--blue-soft);color:var(--blue);} .p1{background:var(--green-soft);color:var(--green);}
+  .p2{background:var(--amber-soft);color:var(--amber);} .p3{background:var(--purple-soft);color:var(--purple);}
+  .meta { font-size:13px; color:var(--muted); margin-bottom:14px; } .meta b{color:var(--blue);}
+  h4 { font-size:15.5px; margin:22px 0 8px; color:#111827; }
+  p,li { font-size:14.5px; } ul,ol { padding-left:22px; margin:8px 0; } li{margin:5px 0;}
+  a { color:var(--blue); text-decoration:none; border-bottom:1px dashed #93c5fd; } a:hover{border-bottom-style:solid;}
+  code { font-family:Consolas,"JetBrains Mono",monospace; font-size:13px; background:#eef1f4; border-radius:5px; padding:2px 7px; color:#b91c1c; }
+  pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px 18px; overflow-x:auto; margin:12px 0; font-size:13px; line-height:1.65; }
+  pre code{background:none;color:inherit;padding:0;} pre .cmt{color:#7dd3fc;}
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:13.5px; }
+  th{background:#f1f5f9;text-align:left;} th,td{border:1px solid var(--line); padding:8px 12px; vertical-align:top;}
+  .box{border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;}
+  .box.tip{background:var(--green-soft);border:1px solid #bbf7d0;} .box.warn{background:var(--amber-soft);border:1px solid #fde68a;}
+  .box.danger{background:var(--red-soft);border:1px solid #fecaca;} .box.goal{background:var(--blue-soft);border:1px solid #bfdbfe;}
+  .box.info{background:var(--purple-soft);border:1px solid #ddd6fe;}
+  .box .t{font-weight:700;display:block;margin-bottom:4px;}
+  .box.tip .t{color:#15803d;} .box.warn .t{color:#b45309;} .box.danger .t{color:#b91c1c;} .box.goal .t{color:#1d4ed8;} .box.info .t{color:var(--purple);}
+  .check{background:var(--purple-soft);border:1px solid #ddd6fe;border-radius:10px;padding:14px 18px;margin:16px 0 4px;}
+  .check .t{font-weight:700;color:var(--purple);display:block;margin-bottom:6px;} .check li{margin:3px 0;}
+  .arch { background:#0f172a; color:#e2e8f0; border-radius:14px; padding:24px 28px; margin:18px 0; font-family:Consolas,monospace; font-size:13.5px; line-height:1.9; overflow-x:auto; }
+  .arch b{color:#7dd3fc;} .arch i{color:#fde68a;font-style:normal;}
+  .pill{display:inline-block;font-size:11px;border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:2px;}
+  .pill.must{background:#fecaca;color:#b91c1c;} .pill.opt{background:#e0e7ff;color:#3730a3;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:720px){.two-col{grid-template-columns:1fr;}}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:48px;}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 28px;margin-bottom:32px;}
+  .toc b{font-size:16px;} .toc ol{margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>网上虚拟实验室 · 实现步骤设计</h1>
+  <p>把「三天 Docker 沙箱教程」里那个迷你执行器，做成一个完整的 Web 服务：学生在浏览器写代码、提交、在隔离沙箱里编译运行并看到结果。<b>分两期落地</b>——一期「提交判题」快速可用，二期「在线工作台」给每人一个长期开发容器。语言先做 C/C++，架构预留多语言扩展。</p>
+  <div class="hero-tags">
+    <span>🖥 远程 Linux 服务器 + Docker Engine</span>
+    <span>🔤 C / C++ 起步</span>
+    <span>🧪 判题 + 工作台 双形态</span>
+    <span>📋 7 个阶段 · 约 3–4 周</span>
+  </div>
+</header>
+
+<div class="toc">
+  <b>📑 目录</b>
+  <ol>
+    <li><a href="#assume">核心假设与可调整决策点</a></li>
+    <li><a href="#arch">整体架构</a></li>
+    <li><a href="#stack">技术选型</a></li>
+    <li><a href="#phase0">Phase 0 · 项目脚手架</a></li>
+    <li><a href="#phase1">Phase 1 · 沙箱引擎（CLI）</a></li>
+    <li><a href="#phase2">Phase 2 · Web API</a></li>
+    <li><a href="#phase3">Phase 3 · 前端编辑器</a></li>
+    <li><a href="#phase4">Phase 4 · 并发队列</a></li>
+    <li><a href="#phase5">Phase 5 · 用户与实验管理</a> <span style="color:var(--green);font-size:12px;">← 一期完成，可上线</span></li>
+    <li><a href="#phase6">Phase 6 · 在线工作台（二期）</a></li>
+    <li><a href="#deploy">Phase 7 · 上线与运维</a></li>
+    <li><a href="#security">安全清单（重点）</a></li>
+    <li><a href="#links">官方资源链接汇总</a></li>
+  </ol>
+</div>
+
+<!-- 假设 -->
+<h2 class="sec" id="assume">核心假设与可调整决策点</h2>
+<p class="sec-sub">先把这些定下来，后续步骤才不会跑偏。带 ⚠️ 的是可能影响架构的决策点，如需调整告诉我。</p>
+<div class="module">
+  <table>
+    <tr><th>维度</th><th>本设计采用的默认值</th><th>说明</th></tr>
+    <tr><td>运行环境</td><td>远程 Linux 服务器 + Docker Engine</td><td>已按你的环境确认，非本地双系统</td></tr>
+    <tr><td>核心形态</td><td>判题式 + 工作台式（分两期）</td><td>你选择「两者结合」，建议判题先行</td></tr>
+    <tr><td>语言</td><td>C / C++ 起步</td><td>沙箱镜像用 gcc；预留语言适配层</td></tr>
+    <tr><td>规模</td><td>班级级（几十人，峰值并发 ≤ 20）</td><td>单机够用；千级以上才需多机调度</td></tr>
+    <tr><td>⚠️ 后端语言</td><td>Python (FastAPI)</td><td>和沙箱脚本同语言，衔接最顺；想用 Go/Node 可换</td></tr>
+    <tr><td>⚠️ 前端</td><td>Vue 3 + Monaco Editor</td><td>Monaco 是 VS Code 同款编辑器组件</td></tr>
+    <tr><td>⚠️ 数据库</td><td>SQLite 起步 → PostgreSQL</td><td>小规模 SQLite 够；上线或多人协作再升</td></tr>
+    <tr><td>⚠️ 队列</td><td>一期用 FastAPI 后台任务；并发上来再上 Celery+Redis</td><td>避免过早引入复杂度</td></tr>
+  </table>
+  <div class="box info"><span class="t">为什么判题先行、工作台后做？</span>
+    判题式每任务一个临时容器、跑完即删，资源消耗小、隔离强，3 天内能跑通最小闭环；工作台要给每个在线用户常驻一个容器，涉及容器生命周期管理、WebSocket、资源常驻，复杂度高一档。先有判题，实验室就能开课；工作台作为二期增量。
+  </div>
+</div>
+
+<!-- 架构 -->
+<h2 class="sec" id="arch">整体架构</h2>
+<p class="sec-sub">一次「提交运行」的完整数据流。</p>
+<div class="arch">
+<b>学生浏览器</b>  (Vue3 + Monaco 编辑器)
+    │  HTTPS
+    ▼
+<b>Nginx</b>  (反代 + TLS + 静态前端)
+    │  HTTP
+    ▼
+<b>FastAPI 后端</b>  (REST API + 鉴权)
+    │  投递任务
+    ▼
+<b>任务队列</b>  (一期: asyncio 池 / 二期: Celery + Redis)
+    │  取任务
+    ▼
+<b>Worker</b>  (调用 Docker SDK)
+    │  docker run --rm --network=none --memory=100m ...
+    ▼
+<b>隔离沙箱容器</b>  (gcc 镜像，编译+运行用户代码)
+    │  stdout / stderr / 退出码 / 用时
+    ▼
+<b>结果回传</b> → 后端 → 数据库 → 浏览器展示
+<i>二期工作台：FastAPI → docker start 长期容器 ↔ WebSocket 终端流</i>
+</div>
+
+<!-- 技术选型 -->
+<h2 class="sec" id="stack">技术选型</h2>
+<div class="module">
+  <table>
+    <tr><th>层</th><th>选型</th><th>为什么</th><th>官方文档</th></tr>
+    <tr><td>前端框架</td><td>Vue 3 + Vite</td><td>轻量、上手快</td><td><a href="https://vuejs.org/" target="_blank">vuejs.org</a></td></tr>
+    <tr><td>代码编辑器</td><td>Monaco Editor</td><td>VS Code 同款，语法高亮/补全开箱即用</td><td><a href="https://microsoft.github.io/monaco-editor/" target="_blank">monaco-editor</a></td></tr>
+    <tr><td>后端框架</td><td>FastAPI</td><td>异步、自动生成 API 文档、与 Python 沙箱脚本同语言</td><td><a href="https://fastapi.tiangolo.com/" target="_blank">fastapi.tiangolo.com</a></td></tr>
+    <tr><td>容器控制</td><td>Docker SDK for Python</td><td>用代码调 Docker，比拼 shell 更可控</td><td><a href="https://docker-py.readthedocs.io/en/stable/" target="_blank">docker-py</a></td></tr>
+    <tr><td>任务队列（二期）</td><td>Celery + Redis</td><td>多 Worker 分布式调度</td><td><a href="https://docs.celeryq.dev/" target="_blank">celery</a> · <a href="https://redis.io/docs/" target="_blank">redis</a></td></tr>
+    <tr><td>数据库</td><td>SQLite → PostgreSQL</td><td>小规模单文件；升级零代码改动（SQLAlchemy）</td><td><a href="https://www.sqlite.org/docs.html" target="_blank">sqlite</a> · <a href="https://www.postgresql.org/docs/" target="_blank">postgres</a></td></tr>
+    <tr><td>ORM</td><td>SQLAlchemy 2.0</td><td>切换数据库只改连接串</td><td><a href="https://docs.sqlalchemy.org/" target="_blank">sqlalchemy</a></td></tr>
+    <tr><td>鉴权</td><td>JWT (python-jose)</td><td>无状态、跨服务友好</td><td><a href="https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/" target="_blank">FastAPI JWT 教程</a></td></tr>
+    <tr><td>反向代理/TLS</td><td>Nginx + Let's Encrypt</td><td>标准方案、免费证书</td><td><a href="https://nginx.org/en/docs/" target="_blank">nginx</a> · <a href="https://certbot.eff.org/" target="_blank">certbot</a></td></tr>
+    <tr><td>终端流（二期）</td><td>xterm.js + WebSocket</td><td>浏览器里开容器终端</td><td><a href="https://xtermjs.org/" target="_blank">xterm.js</a></td></tr>
+  </table>
+</div>
+
+<!-- Phase 0 -->
+<h2 class="sec" id="phase0">Phase 0 · 项目脚手架</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p0">Phase 0</span>搭好仓库骨架与环境</h3>
+  <div class="meta"><b>约 0.5 天</b> · 产出：可运行的目录结构 + Docker 验证通过</div>
+  <h4>目录结构</h4>
+<pre><code>virtual-lab/
+├── backend/                 <span class="cmt"># FastAPI 后端</span>
+│   ├── app/
+│   │   ├── main.py          <span class="cmt"># FastAPI 入口</span>
+│   │   ├── sandbox.py       <span class="cmt"># 沙箱引擎（Phase 1 产物）</span>
+│   │   ├── routes/          <span class="cmt"># API 路由</span>
+│   │   ├── models.py        <span class="cmt"># 数据库模型</span>
+│   │   └── config.py
+│   └── requirements.txt
+├── frontend/                <span class="cmt"># Vue3 前端</span>
+├── sandbox-images/          <span class="cmt"># 各语言沙箱镜像的 Dockerfile</span>
+│   └── gcc/Dockerfile
+├── deploy/                  <span class="cmt"># nginx 配置、systemd、compose</span>
+└── README.md</code></pre>
+  <h4>步骤</h4>
+  <ol>
+    <li>服务器上 <code>git init</code> 或在 GitHub/Gitee 建仓库后 <code>git clone</code>（参考上次给你的 clone 流程）</li>
+    <li>按上面结构建目录：<code>mkdir -p backend/app frontend sandbox-images/gcc deploy</code></li>
+    <li>验证 Docker：<code>docker --version</code> 和 <code>docker run --rm hello-world</code></li>
+    <li>Python 环境：建议用 venv，<code>python -m venv venv && source venv/bin/activate</code></li>
+    <li>把三天教程里的毕业项目代码（<code>run_submission</code>）作为 <code>sandbox.py</code> 的起点</li>
+  </ol>
+  <div class="check"><span class="t">✅ 验收</span><ul>
+    <li><code>tree -L 2</code> 显示结构完整</li>
+    <li><code>docker run --rm gcc:latest echo ok</code> 输出 ok</li>
+  </ul></div>
+</div>
+
+<!-- Phase 1 -->
+<h2 class="sec" id="phase1">Phase 1 · 沙箱引擎（CLI 版）</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p0">Phase 1</span>把毕业项目打磨成可复用模块</h3>
+  <div class="meta"><b>约 1 天</b> · 产出：命令行能跑的 <code>sandbox.py</code>，输入代码返回结构化 JSON</div>
+  <h4>目标</h4>
+  <ul>
+    <li>输入：语言、代码字符串、可选 stdin、超时秒数</li>
+    <li>输出：JSON <code>{verdict, stdout, stderr, exit_code, duration_ms}</code></li>
+    <li>verdict 取值：<code>OK</code> / <code>COMPILE_ERROR</code> / <code>RUNTIME_ERROR</code> / <code>TIME_LIMIT</code> / <code>MEMORY_LIMIT</code></li>
+  </ul>
+  <h4>关键实现要点</h4>
+  <ol>
+    <li><b>用 Docker SDK 替代拼 shell</b>：安装 <code>docker</code> 包（<a href="https://docker-py.readthedocs.io/en/stable/containers.html" target="_blank">containers 文档</a>），用 <code>client.containers.run(...)</code> 一次调用完成「挂载临时目录 + 限制资源 + 运行 + 自动删除」</li>
+    <li><b>两段式超时</b>：编译和运行分别计时（编译慢、运行快），各自有 timeout</li>
+    <li><b>内存超限识别</b>：容器因 OOM 被杀时退出码 137，据此判定 <code>MEMORY_LIMIT</code></li>
+    <li><b>stdout/stderr 分离捕获</b>：<code>capture_output=True</code>，不要混在一起</li>
+  </ol>
+  <div class="box warn"><span class="t">⚠️ 安全参数（一条都不能少）</span>
+    <code>--network=none</code> 断网 · <code>--memory=100m --cpus=0.5</code> 限资源 · <code>--read-only</code> 根文件系统只读 · <code>--tmpfs /tmp:size=10m</code> 临时写区 · <code>--user nobody</code> 非 root · <code>--pids-limit 50</code> 防 fork 炸弹 · <code>--security-opt no-new-privileges</code>。详见下方<a href="#security">安全清单</a>。
+  </div>
+  <div class="check"><span class="t">✅ 验收</span><ul>
+    <li><code>python -m app.sandbox --lang c --file main.c</code> 输出正确 JSON</li>
+    <li>提交 <code>int main(){while(1);}</code> → verdict=TIME_LIMIT，且 2 秒内返回</li>
+    <li>提交 <code>int main(){</code> → verdict=COMPILE_ERROR，stderr 含 gcc 报错</li>
+    <li>提交 <code>while(1) fork();</code> → 被 pids-limit 拦住，不拖垮服务器</li>
+  </ul></div>
+</div>
+
+<!-- Phase 2 -->
+<h2 class="sec" id="phase2">Phase 2 · Web API 封装</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p1">Phase 2</span>把沙箱挂到 HTTP 上</h3>
+  <div class="meta"><b>约 1 天</b> · 产出：可 curl 的 REST API + 自动 Swagger 文档</div>
+  <h4>接口设计</h4>
+  <table>
+    <tr><th>方法</th><th>路径</th><th>作用</th></tr>
+    <tr><td>POST</td><td><code>/api/run</code></td><td>提交代码同步执行（小规模够用）</td></tr>
+    <tr><td>POST</td><td><code>/api/submit</code></td><td>提交到队列异步判题（Phase 4 接入）</td></tr>
+    <tr><td>GET</td><td><code>/api/submissions/{id}</code></td><td>查异步任务结果</td></tr>
+    <tr><td>GET</td><td><code>/api/experiments</code></td><td>实验列表（Phase 5）</td></tr>
+  </table>
+  <h4>/api/run 请求与响应</h4>
+<pre><code><span class="cmt"># 请求</span>
+POST /api/run
+{ "language": "c", "code": "#include<stdio.h>...", "stdin": "", "timeout": 5 }
+
+<span class="cmt"># 响应</span>
+{ "verdict": "OK", "stdout": "Hello\n", "stderr": "",
+  "exit_code": 0, "duration_ms": 128 }</code></pre>
+  <h4>步骤</h4>
+  <ol>
+    <li><code>pip install fastapi uvicorn[standard]</code></li>
+    <li><code>app/main.py</code> 创建 FastAPI 实例，挂一个路由 <code>/api/run</code> 调用 <code>sandbox.run_submission()</code></li>
+    <li>用 Pydantic 定义请求/响应模型（自动校验、自动文档）</li>
+    <li>启动：<code>uvicorn app.main:app --reload</code></li>
+  </ol>
+  <div class="box tip"><span class="t">💡 自动文档</span>
+    FastAPI 自带交互式文档，启动后访问 <code>http://服务器IP:8000/docs</code> 就能在浏览器里直接测试接口，前端还没写时用它当「客户端」。
+  </div>
+  <div class="check"><span class="t">✅ 验收</span><ul>
+    <li>curl <code>-X POST /api/run -d '{...}'</code> 返回正确 JSON</li>
+    <li><code>/docs</code> 页面能可视化测试</li>
+  </ul></div>
+</div>
+
+<!-- Phase 3 -->
+<h2 class="sec" id="phase3">Phase 3 · 前端编辑器</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p1">Phase 3</span>浏览器里写代码、点运行、看结果</h3>
+  <div class="meta"><b>约 1–2 天</b> · 产出：单页应用，能完成「写→提交→看输出」闭环</div>
+  <h4>页面布局</h4>
+  <div class="two-col">
+    <div class="box goal"><span class="t">左：编辑区</span>Monaco 编辑器，语言下拉（C/C++），代码默认模板</div>
+    <div class="box goal"><span class="t">右：输入/输出区</span>上方 stdin 输入框；下方 Tab 切换「输出 / 错误 / 判定结果」</div>
+  </div>
+  <h4>步骤</h4>
+  <ol>
+    <li><code>npm create vite@latest frontend -- --template vue</code></li>
+    <li><code>cd frontend && npm install && npm install monaco-editor</code></li>
+    <li>封装一个 <code>CodeEditor.vue</code> 组件挂载 Monaco（参考 <a href="https://microsoft.github.io/monaco-editor/docs.html" target="_blank">Monaco API 文档</a>）</li>
+    <li>写 <code>App.vue</code>：左侧编辑器 + 右侧输入输出 + 顶部「运行」按钮</li>
+    <li>点运行 → fetch POST <code>/api/run</code> → 把结果填到右侧</li>
+    <li>开发期跨域：后端加 CORS 中间件 <code>CORSMiddleware</code>（<a href="https://fastapi.tiangolo.com/tutorial/cors/" target="_blank">FastAPI CORS 文档</a>）</li>
+  </ol>
+  <div class="box tip"><span class="t">💡 Monaco 懒加载</span>
+    Monaco 体积大（几 MB），用 Vite 的动态 import 懒加载，首屏不卡。官方有 <a href="https://github.com/microsoft/monaco-editor/tree/main/samples" target="_blank">官方示例</a>。
+  </div>
+  <div class="check"><span class="t">✅ 验收</span><ul>
+    <li>浏览器打开能写 C 代码，有语法高亮</li>
+    <li>点「运行」后 2 秒内看到输出</li>
+    <li>死循环代码会显示「超时」而非一直转圈</li>
+  </ul></div>
+</div>
+
+<!-- Phase 4 -->
+<h2 class="sec" id="phase4">Phase 4 · 并发与队列</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p2">Phase 2</span>多人同时提交不崩</h3>
+  <div class="meta"><b>约 1–2 天</b> · 产出：排队执行，并发上限可控</div>
+  <h4>演进路线</h4>
+  <ul>
+    <li><b>第一步（够用）：</b>FastAPI + <code>asyncio.Semaphore(N)</code>，N=并发容器数（如 4）。请求来了一个信号量，拿到才跑容器，拿不到就等。<a href="https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore" target="_blank">asyncio.Semaphore 文档</a></li>
+    <li><b>第二步（并发上来后）：</b>引入 Celery + Redis，Worker 独立进程，可横向扩展到多台机器。<a href="https://docs.celeryq.dev/en/stable/getting-started/index.html" target="_blank">Celery 入门</a></li>
+  </ul>
+  <h4>关键参数</h4>
+  <table>
+    <tr><th>参数</th><th>建议值</th><th>说明</th></tr>
+    <tr><td>并发容器数</td><td>4–8</td><td>取决于服务器 CPU 核数和内存</td></tr>
+    <tr><td>单任务超时</td><td>5–15s</td><td>编译+运行合计上限</td></tr>
+    <tr><td>队列长度上限</td><td>50</td><td>超出返回 429「请稍后再试」</td></tr>
+  </table>
+  <div class="box danger"><span class="t">🚨 务必做的事</span>
+    监控服务器 CPU/内存：<code>htop</code>。一旦发现容器没被及时清理（<code>docker ps</code> 残留），立刻排查——通常是 Worker 崩了没回收。给每个容器设 <code>--name=task-{uuid}</code> 方便排查。
+  </div>
+  <div class="check"><span class="t">✅ 验收</span><ul>
+    <li>脚本并发提交 20 个任务，全部在 30 秒内完成</li>
+    <li>提交期间 <code>docker ps</code> 同时存在的容器数 ≤ 并发上限</li>
+  </ul></div>
+</div>
+
+<!-- Phase 5 -->
+<h2 class="sec" id="phase5">Phase 5 · 用户与实验管理</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p3">Phase 3</span>从「玩具」变成「能开课的实验室」</h3>
+  <div class="meta"><b>约 2–3 天</b> · 产出：登录、实验列表、提交记录、自动判对错。<span style="color:var(--green);font-weight:700;">一期到此即可上线</span></div>
+  <h4>数据模型</h4>
+<pre><code>class User:        id, username, password_hash, role(student/teacher), created_at
+class Experiment:  id, title, description, language, template_code, expected_output
+class TestCase:    id, experiment_id, stdin, expected_stdout, is_sample
+class Submission:  id, user_id, experiment_id, code, verdict, stdout, stderr, created_at</code></pre>
+  <h4>功能点</h4>
+  <ul>
+    <li><b>注册/登录：</b>密码用 bcrypt 哈希（<a href="https://fastapi.tiangolo.com/tutorial/security/" target="_blank">FastAPI Security 教程</a>），登录返回 JWT</li>
+    <li><b>实验列表页：</b>学生看到老师发布的实验，点进去是预填模板的编辑器</li>
+    <li><b>自动判对错：</b>提交后跑全部测试用例，stdout 与 expected 完全匹配（去末尾空白）→ AC，否则 WA</li>
+    <li><b>提交历史：</b>学生看自己的提交记录和每次结果</li>
+    <li><b>教师后台：</b>老师能 CRUD 实验和测试用例</li>
+  </ul>
+  <div class="check"><span class="t">✅ 一期上线验收</span><ul>
+    <li>学生能注册登录，登录态保持</li>
+    <li>能完成一个完整实验：写代码→提交→看到 AC/WA</li>
+    <li>教师能新建实验并挂测试用例</li>
+    <li>并发 10 人提交稳定</li>
+  </ul></div>
+</div>
+
+<!-- Phase 6 二期 -->
+<h2 class="sec" id="phase6">Phase 6 · 在线工作台（二期）</h2>
+<p class="sec-sub">给每个学生一个长期运行的开发容器，能装软件、跑服务、保存文件。这是「两者结合」里的第二形态。</p>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p3">Phase 6</span>每用户常驻容器 + Web 终端</h3>
+  <div class="meta"><b>约 3–5 天</b> · 产出：学生登录后获得一个持久化开发环境</div>
+  <h4>核心机制</h4>
+  <ul>
+    <li><b>容器即工作区：</b>学生首次进入 → 后端 <code>docker create</code> 一个带 volume 的容器（命名 <code>ws-{user_id}</code>），后续直接 <code>docker start</code> 复用</li>
+    <li><b>Web 终端：</b>xterm.js + WebSocket（<a href="https://xtermjs.org/docs/" target="_blank">xterm.js 文档</a>），后端用 <a href="https://docker-py.readthedocs.io/en/stable/containers.html#docker.models.containers.Container.exec_run" target="_blank">docker exec</a> 把 stdin/stdout 流式转发</li>
+    <li><b>持久化：</b>用 Docker volume（<a href="https://docs.docker.com/engine/storage/volumes/" target="_blank">volumes 文档</a>）挂在 <code>/home/student</code>，容器删了文件还在</li>
+    <li><b>空闲回收：</b>容器 30 分钟无活动 → <code>docker stop</code>（不删），下次进来再 start。降低内存占用</li>
+  </ul>
+  <div class="box warn"><span class="t">⚠️ 工作台安全比判题更难</span>
+    判题容器跑完即删，工作台容器是<b>长期运行</b>，用户可以在里面装软件、起服务，攻击面大得多。必须：① 仍加 <code>--network</code> 限到受控网段（不是 none，否则没法装东西，但要隔离）；② <code>--user</code> 非 root；③ 配额限制 CPU/内存/磁盘；④ 定期清理（cron 每周删超过 N 天的工作区）。可参考 <a href="https://jupyterhub.readthedocs.io/" target="_blank">JupyterHub</a> 的实现思路。
+  </div>
+  <div class="check"><span class="t">✅ 验收</span><ul>
+    <li>学生登录后自动获得工作区，文件跨会话保留</li>
+    <li>能在 Web 终端里 gcc 编译运行</li>
+    <li>关闭浏览器再开，工作区还在</li>
+    <li>老师能查看/重置学生工作区</li>
+  </ul></div>
+</div>
+
+<!-- Phase 7 上线 -->
+<h2 class="sec" id="deploy">Phase 7 · 上线与运维</h2>
+<div class="phase-card">
+  <h3 class="phase"><span class="phase-num p0">Phase 7</span>从「服务器 IP:端口」到「正式域名 + HTTPS」</h3>
+  <div class="meta"><b>约 1 天</b> · 产出：域名访问、自动续期证书、开机自启</div>
+  <ol>
+    <li><b>域名解析：</b>把域名 A 记录指向服务器 IP</li>
+    <li><b>Nginx 反代：</b>前端静态文件 + <code>/api</code> 转发到 uvicorn（<a href="https://nginx.org/en/docs/beginners_guide.html" target="_blank">nginx 入门</a>）</li>
+    <li><b>HTTPS：</b>certbot 自动申请 Let's Encrypt 证书（<a href="https://certbot.eff.org/instructions" target="_blank">按服务器类型选指南</a>）</li>
+    <li><b>进程守护：</b>用 systemd 托管 uvicorn 和（二期）celery worker，开机自启、崩溃重启（<a href="https://wiki.archlinux.org/title/Systemd" target="_blank">systemd 文档</a>）。或整体用 docker-compose（<a href="https://docs.docker.com/compose/" target="_blank">compose 文档</a>）</li>
+    <li><b>基本监控：</b>装 <code>htop</code> + <code>docker stats</code> 定期看；日志用 journald（<code>journalctl -u 你的服务</code>）</li>
+  </ol>
+  <div class="box danger"><span class="t">🚨 上线前必查</span>
+    ① 防火墙只开 80/443，别把 8000 暴露公网；② Docker daemon 别监听公网 TCP（默认只 socket，确认没改）；③ 数据库定期备份（SQLite 直接 cp 文件）；④ 设一个「全局开关」能在出事时一键停掉提交入口。
+  </div>
+</div>
+
+<!-- 安全 -->
+<h2 class="sec" id="security">安全清单（重点）</h2>
+<p class="sec-sub">跑不可信代码是高危场景，下面每一条都建议落实到 <code>docker run</code> 参数里。</p>
+<div class="module">
+  <table>
+    <tr><th>项</th><th>参数 / 做法</th><th>必要性</th><th>防什么</th></tr>
+    <tr><td>断网</td><td><code>--network=none</code></td><td><span class="pill must">必须</span></td><td>恶意代码外联、下载攻击工具、回传数据</td></tr>
+    <tr><td>内存上限</td><td><code>--memory=128m</code></td><td><span class="pill must">必须</span></td><td>内存炸弹 <code>malloc 无限循环</code></td></tr>
+    <tr><td>CPU 上限</td><td><code>--cpus=0.5</code></td><td><span class="pill must">必须</span></td><td>死循环吃满 CPU</td></tr>
+    <tr><td>进程数上限</td><td><code>--pids-limit=50</code></td><td><span class="pill must">必须</span></td><td>fork 炸弹</td></tr>
+    <tr><td>非 root 运行</td><td><code>--user nobody</code></td><td><span class="pill must">必须</span></td><td>提权、改系统文件</td></tr>
+    <tr><td>文件系统只读</td><td><code>--read-only</code> + <code>--tmpfs /tmp</code></td><td><span class="pill must">必须</span></td><td>写恶意文件、留后门</td></tr>
+    <tr><td>禁止提权</td><td><code>--security-opt no-new-privileges</code></td><td><span class="pill must">必须</span></td><td>setuid 提权</td></tr>
+    <tr><td>关闭特权</td><td>不加 <code>--privileged</code></td><td><span class="pill must">必须</span></td><td>容器逃逸</td></tr>
+    <tr><td>不挂载宿主敏感目录</td><td>只挂临时目录，绝不挂 <code>/</code>、<code>/var/run/docker.sock</code></td><td><span class="pill must">必须</span></td><td>逃逸到宿主机</td></tr>
+    <tr><td>临时目录隔离</td><td>每任务 <code>tempfile.mkdtemp</code>，宿主侧也隔离</td><td><span class="pill must">必须</span></td><td>任务间互相读代码</td></tr>
+    <tr><td>ulimit 加固</td><td><code>--ulimit fsize=10m</code>（可写文件大小）</td><td><span class="pill opt">建议</span></td><td>写超大文件撑爆磁盘</td></tr>
+    <tr><td>镜像最小化</td><td>用 alpine 或自建小镜像</td><td><span class="pill opt">建议</span></td><td>减少攻击面、加快启动</td></tr>
+    <tr><td>执行后强制清理</td><td><code>--rm</code> + Python 端 <code>finally: shutil.rmtree</code></td><td><span class="pill must">必须</span></td><td>残留文件泄露</td></tr>
+    <tr><td>API 限流</td><td>slowapi / nginx limit_req</td><td><span class="pill opt">建议</span></td><td>刷接口占满并发</td></tr>
+  </table>
+  <div class="box info"><span class="t">📖 进阶阅读（跑通一期后再看）</span>
+    工业级沙箱还涉及 seccomp（<a href="https://man7.org/linux/man-pages/man2/seccomp.2.html" target="_blank">seccomp(2)</a>）过滤系统调用、AppArmor/SELinux 强制访问控制。开源参考：<a href="https://github.com/QingdaoU/Judger" target="_blank">青岛大学 Judger</a>、<a href="https://github.com/engineering-project-compiler/system-sandbox" target="_blank">系统沙箱实现</a>。但这些不该成为一期上线的阻塞项——上面表格的「必须」项已经能挡住 99% 的学生级恶意代码。
+  </div>
+</div>
+
+<!-- 资源链接 -->
+<h2 class="sec" id="links">官方资源链接汇总</h2>
+<div class="module">
+  <h4>前端</h4>
+  <ul>
+    <li><a href="https://vuejs.org/guide/introduction.html" target="_blank">Vue 3 官方文档</a> · <a href="https://vitejs.dev/guide/" target="_blank">Vite 文档</a> · <a href="https://microsoft.github.io/monaco-editor/" target="_blank">Monaco Editor</a> · <a href="https://xtermjs.org/docs/" target="_blank">xterm.js（二期终端）</a></li>
+  </ul>
+  <h4>后端 / 沙箱</h4>
+  <ul>
+    <li><a href="https://fastapi.tiangolo.com/tutorial/" target="_blank">FastAPI 教程</a> · <a href="https://docker-py.readthedocs.io/en/stable/" target="_blank">Docker SDK for Python</a> · <a href="https://docs.python.org/3/library/subprocess.html" target="_blank">subprocess</a> · <a href="https://docs.python.org/3/library/tempfile.html" target="_blank">tempfile</a> · <a href="https://docs.python.org/3/library/shutil.html#shutil.rmtree" target="_blank">shutil.rmtree</a></li>
+  </ul>
+  <h4>队列 / 数据库</h4>
+  <ul>
+    <li><a href="https://docs.celeryq.dev/en/stable/" target="_blank">Celery</a> · <a href="https://redis.io/docs/" target="_blank">Redis</a> · <a href="https://docs.sqlalchemy.org/en/20/" target="_blank">SQLAlchemy 2.0</a> · <a href="https://www.sqlite.org/docs.html" target="_blank">SQLite</a> · <a href="https://www.postgresql.org/docs/" target="_blank">PostgreSQL</a></li>
+  </ul>
+  <h4>容器与系统</h4>
+  <ul>
+    <li><a href="https://docs.docker.com/engine/install/" target="_blank">Docker Engine 安装</a> · <a href="https://docs.docker.com/engine/containers/resource_constraints/" target="_blank">容器资源限制</a> · <a href="https://docs.docker.com/reference/cli/docker/container/run/" target="_blank">docker run 参考</a> · <a href="https://docs.docker.com/engine/storage/volumes/" target="_blank">Volumes</a> · <a href="https://docs.docker.com/compose/" target="_blank">docker-compose</a></li>
+  </ul>
+  <h4>上线运维</h4>
+  <ul>
+    <li><a href="https://nginx.org/en/docs/beginners_guide.html" target="_blank">Nginx 入门</a> · <a href="https://certbot.eff.org/instructions" target="_blank">Certbot（按服务器选）</a> · <a href="https://wiki.archlinux.org/title/Systemd" target="_blank">systemd</a> · <a href="https://docs.docker.com/engine/install/linux-postinstall/" target="_blank">Docker post-install（免 sudo）</a></li>
+  </ul>
+</div>
+
+<footer>分两期落地 · 一期（Phase 0–5）约 2 周可上线 · 二期（Phase 6）约 1 周 · 安全清单是底线不是上限</footer>
+</div>
+</body>
+</html>
