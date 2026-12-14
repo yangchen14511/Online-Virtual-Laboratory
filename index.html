@@ -275,14 +275,11 @@
     function renderResult(data) {
       lastStderr = data.stderr || "";
       const head = `[${verdictLabel(data)}] exit=${data.exit_code} · ${data.duration_ms ?? 0}ms`;
-      const body = [
-        head,
-        "",
-        data.stdout || "",
-        data.stderr ? `\n[stderr]\n${data.stderr}` : "",
-      ].join("");
+      const segments = [head];
+      if (data.stdout) segments.push(data.stdout);
+      if (data.stderr) segments.push(`[stderr]\n${data.stderr}`);
 
-      outputEl.textContent = body.trim() || "(无输出)";
+      outputEl.textContent = segments.join("\n\n").trim() || "(无输出)";
       metaEl.textContent = `${data.duration_ms ?? 0} ms`;
 
       const tone = data.verdict === "OK" ? "ok" : data.verdict === "TIME_LIMIT" || data.verdict === "MEMORY_LIMIT" ? "warn" : "err";
